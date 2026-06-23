@@ -1,0 +1,51 @@
+ASSUMPTIONS
+
+Environment and Platform Assumptions
+1. Kubernetes cluster is available and healthy (Kubernetes 1.24+).
+2. Ingress functionality is available in the cluster (GKE Ingress class: gce).
+3. kubectl is installed and configured to the target cluster context.
+4. Docker is installed and can build/push images.
+5. Internet access is available from developer machine and cluster nodes for pulling images.
+6. Docker Hub credentials/repositories are available and valid.
+
+Cloud and Networking Assumptions
+1. Cluster is provisioned in GKE Autopilot and supports managed ingress/load balancing.
+2. Service discovery via Kubernetes DNS is operational.
+3. No restrictive NetworkPolicy blocks intended API-to-DB traffic.
+4. API server/control-plane connectivity is stable enough for deployment operations.
+5. External ingress access may require host header alignment depending on ingress routing behavior.
+
+Application Assumptions
+1. API stack (Node.js + Express) is acceptable as microservice implementation.
+2. PostgreSQL is acceptable as relational database backend.
+3. Employee dataset size is intentionally small for demonstration (8 records).
+4. Read-heavy usage pattern is expected for demo API calls.
+5. Connection pooling settings are sufficient for assignment-level traffic.
+
+Security Assumptions
+1. Secrets are stored in Kubernetes Secret objects, not embedded in app source code.
+2. Non-sensitive DB connection parameters are stored in ConfigMap.
+3. Cluster-level secret encryption and RBAC are managed by platform defaults unless otherwise configured.
+4. Internal database service exposure via ClusterIP is sufficient for isolation in this assignment scope.
+
+Availability and Operations Assumptions
+1. API tier targets high availability through 4 replicas and rolling updates.
+2. Database tier uses single replica for assignment scope (not HA PostgreSQL cluster).
+3. Pod restarts and redeployments are expected and acceptable for self-healing demonstration.
+4. PersistentVolumeClaim and StorageClass provisioning are available and functional in target environment.
+
+Data and Persistence Assumptions
+1. Schema initialization is handled through DB image/init mechanism.
+2. Persistent volume lifecycle outlives individual database pod lifecycle.
+3. Deleting database pod does not remove PVC/PV data.
+
+FinOps and Resource Assumptions
+1. API resource requests/limits are right-sized for expected load profile.
+2. HPA thresholds based on CPU and memory are sufficient for demonstration.
+3. Cost optimization opportunities can be identified from observed runtime metrics and architectural choices.
+4. Autopilot resource enforcement and defaults may add ephemeral storage requests.
+
+Documentation and Submission Assumptions
+1. Reviewer expects practical evidence through manifests, runtime output, and demonstration video.
+2. Repository and screen recording links are supplied separately at final submission stage.
+3. Documentation should be explicit enough for reproducibility without additional verbal explanation.

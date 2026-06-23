@@ -1,0 +1,96 @@
+JUSTIFICATION FOR THE RESOURCES UTILIZED
+
+1) Resource Strategy Principles
+Resource decisions were made to balance:
+- Reliability (stable pod operation, probe health, predictable scheduling).
+- Performance (low latency API and responsive DB).
+- Cost efficiency (avoiding over-provisioning while preserving headroom).
+- Assignment constraints (fixed pod counts and required scaling behavior).
+
+2) API Tier Resource Justification
+Configured per API pod:
+- Requests: 100m CPU, 128Mi memory.
+- Limits: 200m CPU, 256Mi memory.
+- Replicas: 4 baseline.
+
+Why this is appropriate
+1. API workload profile is lightweight HTTP + SQL query fanout.
+2. Node.js event-driven model handles moderate concurrency efficiently with small CPU slices.
+3. 128Mi request is enough for runtime + app + pooling baseline.
+4. 256Mi cap prevents runaway memory while leaving burst capacity.
+5. CPU limit at 200m controls noisy-neighbor behavior and enforces fair cluster use.
+6. Four replicas provide immediate horizontal fault tolerance and throughput distribution.
+
+3) Database Tier Resource Justification
+Configured DB pod:
+- Requests: 250m CPU, 256Mi memory.
+- Limits: 500m CPU, 512Mi memory.
+- Replicas: 1.
+- Storage: PVC 10Gi.
+
+Why this is appropriate
+1. Single PostgreSQL pod needs stronger per-pod CPU/memory than each API pod due to query execution and buffering.
+2. 250m/256Mi request ensures scheduler guarantees for startup and steady-state operation.
+3. 500m/512Mi limits support transient query spikes while constraining cost growth.
+4. 10Gi PVC is sufficient for assignment data volume plus growth buffer and WAL overhead.
+5. Single replica with persistent storage fits assignment scope while preserving recoverability.
+
+4) Networking and Exposure Justification
+1. API exposed through ingress rather than direct node/pod endpoints:
+   - Enables managed L7 routing and scalable external access.
+2. API service is ClusterIP behind ingress:
+   - Keeps service internal and decouples app from public load balancer details.
+3. Database service is ClusterIP only:
+   - Enforces internal-only data tier access and reduces attack surface.
+
+5) Deployment Strategy Justification
+1. API uses RollingUpdate:
+   - Supports zero/minimal downtime updates.
+   - Controlled surge and unavailable thresholds preserve availability.
+2. Database uses Recreate:
+   - Appropriate for single-instance stateful database in assignment context.
+   - Prevents split-brain risk in simple single-writer setup.
+
+6) Probe and Health Design Justification
+1. Liveness probe on /health:
+   - Detects stuck/unresponsive app process and triggers restart.
+2. Readiness probe on /ready:
+   - Verifies API can talk to DB before receiving traffic.
+3. Ingress/backend health checks configured explicitly:
+   - Ensures load balancer sends traffic only to healthy API backends.
+
+7) FinOps Justification and Observed Optimizations
+A. Optimization 1: Right-size API requests/limits
+- Current low utilization confirms no immediate need to increase requests.
+- Benefit: lower baseline cost while preserving responsiveness.
+
+B. Optimization 2: Keep database internal and single-replica for scope
+- Avoids unnecessary external LB costs and extra standby DB costs in assignment context.
+- Benefit: lower network/LB and compute spend.
+
+C. Optimization 3: Use HPA bounds (4 to 10) with measured scaling triggers
+- Prevents uncontrolled scaling while allowing burst handling.
+- Benefit: controlled elasticity and predictable cost ceiling.
+
+D. Optimization 4: Avoid persistent over-allocation in API tier
+- API does not use PVC storage.
+- Benefit: no needless persistent disk allocation for stateless tier.
+
+E. Optimization 5: Health-driven routing reduces wasted retries
+- Healthy backend routing lowers failed request overhead and wasted compute cycles.
+
+8) Why This Resource Model Is Defensible for Review
+1. Explicit requests/limits are present and aligned with role responsibilities.
+2. Runtime behavior confirms workloads are stable under current allocations.
+3. Architecture avoids anti-patterns (pod IP hardcoding, external DB exposure, plaintext secrets).
+4. Cost-control choices are implemented, observable, and explainable with deployment evidence.
+
+9) Future Scaling and Cost Path (Optional Enhancements)
+1. Introduce workload-profile-driven autoscaling policies (time-based or request-based).
+2. Tune API memory limit after sustained load tests.
+3. Add DB metrics exporter and optimize DB memory parameters from real query patterns.
+4. Evaluate reserved/committed usage for predictable baseline workloads.
+5. Add policy guardrails to prevent resource drift over time.
+
+Conclusion
+The selected resources and policies provide a practical balance of performance, reliability, security, and cost for the assignment scope, while leaving clear room for iterative tuning under real production telemetry.

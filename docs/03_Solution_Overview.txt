@@ -1,0 +1,85 @@
+SOLUTION OVERVIEW
+
+1) High-Level Architecture
+The delivered solution is a two-tier Kubernetes architecture:
+- Tier 1: Employee API microservice (Node.js + Express).
+- Tier 2: PostgreSQL database service.
+
+Traffic Flow
+External Client -> GKE Ingress -> employee-api-service (ClusterIP) -> employee-api pods -> postgres-service (ClusterIP) -> postgres pod -> PVC-backed storage.
+
+2) Implemented Components
+
+A. API Service Tier
+- Runtime: Node.js 18, Express.
+- Deployment name: employee-api.
+- Replicas: 4 (baseline).
+- Strategy: RollingUpdate (maxSurge 1, maxUnavailable 1).
+- Service: employee-api-service (ClusterIP, port 80 to targetPort 3000).
+- Health endpoints:
+  - /health for liveness.
+  - /ready for readiness and DB dependency check.
+- Database access:
+  - PostgreSQL client with connection pooling.
+  - DB host, port, name, user via ConfigMap.
+  - DB password via Secret.
+
+B. Database Tier
+- Runtime: PostgreSQL 15 (custom seeded image with schema + sample rows).
+- Deployment name: postgres.
+- Replicas: 1.
+- Strategy: Recreate.
+- Service: postgres-service (ClusterIP only, internal access).
+- Persistence:
+  - PVC: postgres-pvc (10Gi, standard StorageClass in GKE).
+  - Mount path: PostgreSQL data directory.
+- Data:
+  - employees table seeded with 8 records.
+
+C. Ingress and External Access
+- Ingress resource: employee-api-ingress.
+- Ingress class: gce.
+- External IP assigned by GKE managed load balancer.
+- Path routing: / to employee-api-service:80.
+- Backend health-check behavior stabilized with BackendConfig and service annotation.
+
+D. Autoscaling and Reliability
+- HPA: employee-api-hpa.
+- Min replicas: 4, max replicas: 10.
+- Metrics targets include CPU and memory utilization.
+- Self-healing demonstrated through Kubernetes deployment controller behavior.
+
+E. Security and Configuration Separation
+- ConfigMap:
+  - DB_HOST, DB_PORT, DB_NAME, DB_USER.
+- Secret:
+  - DB_PASSWORD, POSTGRES_PASSWORD.
+- Database service remains internal (not publicly exposed).
+- API container runs with hardened security context (non-root, reduced privileges).
+
+3) Why This Design Meets Assignment Intent
+1. Multi-tier separation is clear and production-like.
+2. API and DB communicate through service DNS, not pod IPs.
+3. External exposure is controlled through ingress.
+4. Stateful data durability is provided by PVC.
+5. Scalability is demonstrated with HPA + multi-replica API.
+6. Operational resilience is demonstrated through liveness/readiness probes and self-healing deployment behavior.
+
+4) Runtime Status Summary (Current)
+- API deployment available: 4/4.
+- Database deployment available: 1/1.
+- HPA present and active.
+- Ingress provisioned with external IP and healthy backends.
+- API endpoints verified through ingress with required host-header pattern.
+
+5) Operational Workflow
+1. Build images and push to Docker Hub.
+2. Apply namespace, config, secret, storage, DB service/deployment, API service/deployment, HPA, backend config, ingress.
+3. Verify all objects and endpoint responses.
+4. Demonstrate rolling update, self-healing, persistence, and autoscaling behavior.
+
+6) Deliverable Alignment
+- Codebase contains Dockerfiles and Kubernetes manifests.
+- README includes execution and validation instructions.
+- Comprehensive documentation sections are provided as required.
+- Remaining submission-specific artifacts (repository URL and video URL) are external metadata items to be attached at final submission.

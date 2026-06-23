@@ -1,0 +1,72 @@
+REQUIREMENT UNDERSTANDING
+
+Project Context
+This assignment requires designing, containerizing, and deploying a multi-tier Kubernetes application with one API/microservice tier and one database tier. The API tier must fetch data from the database and expose that data externally through an API endpoint.
+
+Core Functional Goals
+1. Build a functioning application that represents a realistic production-style architecture.
+2. Package all application components as Docker images and push them to Docker Hub.
+3. Deploy all components to Kubernetes using manifests.
+4. Ensure reliability, scalability, persistence, and secure configuration handling.
+
+Detailed Requirement Breakdown
+
+A. Service API Tier Requirements
+1. Expose an API endpoint externally.
+2. On invocation, query/fetch data from the database tier.
+3. Use a standard technology stack (Node.js, Java, Python, .NET, etc.).
+4. Use database best practices:
+   - Connection pooling.
+   - Configuration separation from code.
+5. Support rolling updates with minimal/no downtime.
+6. Demonstrate self-healing behavior (pod recreation after deletion/failure).
+7. Demonstrate HPA (Horizontal Pod Autoscaler) behavior for the API deployment.
+8. Run with 4 API pods as baseline.
+
+B. Database Tier Requirements
+1. Include one table with 5-10 records.
+2. Support persistence (data should survive pod recreation/redeploy).
+3. Be accessible only internally within cluster boundaries.
+4. Recover automatically after pod deletion.
+5. Run as 1 pod.
+
+C. Kubernetes Control and Configuration Requirements
+1. API Tier must be externally exposed.
+2. Database Tier must not be externally exposed.
+3. API Tier should support rolling deployment strategy.
+4. Database should use persistent storage.
+5. API should consume database configuration from ConfigMap.
+6. Secrets must be used for sensitive values (especially DB passwords).
+7. Database password must not be visible as plain text in Kubernetes manifests.
+8. Pod IPs must not be hardcoded for inter-tier communication.
+   - Service DNS should be used.
+9. Ingress must be used for external API exposure.
+
+D. FinOps Requirements
+1. Define CPU and memory requests/limits for API tier.
+2. Identify at least 3 cost optimization opportunities.
+3. Implement resource optimization based on observed metrics.
+
+E. Deliverables Requirements
+1. Source code in repository (GitHub/GitLab) with:
+   - Kubernetes YAML files.
+   - Dockerfiles.
+2. README that includes:
+   - Repository URL.
+   - Docker Hub image URLs.
+   - Service API URL.
+   - Screen recording link.
+3. Screen recording must demonstrate:
+   - All K8s objects running.
+   - API call retrieving DB data.
+   - API pod kill + recreation.
+   - DB pod kill + recreation with data retained.
+   - Deployment strategy, self-healing, persistence, and FinOps considerations.
+4. Comprehensive documentation with required sections:
+   - Requirement Understanding.
+   - Assumptions.
+   - Solution Overview.
+   - Justification for Resources Utilized.
+
+Acceptance View
+The solution is considered complete when architecture, security, scaling, deployment strategy, persistence, external exposure, and cost reasoning are all demonstrably implemented and documented.
